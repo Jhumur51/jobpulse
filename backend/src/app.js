@@ -29,12 +29,8 @@ app.use(helmet());
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow localhost and specified client URL
-      if (!origin || origin.includes('localhost') || origin.includes('127.0.0.1') || origin === env.clientUrl) {
-        callback(null, true);
-      } else {
-        callback(null, true); // Permissive in dev/testing
-      }
+      // Allow all origins in production / vercel / localhost
+      callback(null, true);
     },
     credentials: true,
   })
@@ -43,7 +39,7 @@ app.use(
 // Rate limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 1000, // Limit each IP to 1000 requests per window
+  max: 1000,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -62,36 +58,47 @@ if (env.nodeEnv === 'development') {
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Static uploads directory
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+// Static uploads directory (read-only filesystem safe for serverless)
+const uploadDir =
+  process.env.VERCEL || process.env.NODE_ENV === 'production'
+    ? path.join('/tmp', 'uploads')
+    : path.join(__dirname, '../uploads');
+app.use('/uploads', express.static(uploadDir));
+app.use('/api/uploads', express.static(uploadDir));
 
-// Health check
-app.get('/health', (req, res) => {
+// Health check handler
+const healthHandler = (req, res) => {
   res.status(200).json({
     status: 'healthy',
     timestamp: new Date().toISOString(),
     service: 'JobPulse Express Backend',
   });
-});
+};
+app.get('/health', healthHandler);
+app.get('/api/health', healthHandler);
 
-// API Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/jobs', jobsRoutes);
-app.use('/api/skills', skillsRoutes);
-app.use('/api/predictions', predictionRoutes);
-app.use('/api/datasets', datasetRoutes);
-app.use('/api/models', modelRoutes);
-app.use('/api/users', userRoutes);
-app.use('/api/career', careerRoutes);
+// API Router
+const apiRouter = express.Router();
+apiRouter.use('/auth', authRoutes);
+apiRouter.use('/dashboard', dashboardRoutes);
+apiRouter.use('/jobs', jobsRoutes);
+apiRouter.use('/skills', skillsRoutes);
+apiRouter.use('/predictions', predictionRoutes);
+apiRouter.use('/datasets', datasetRoutes);
+apiRouter.use('/models', modelRoutes);
+apiRouter.use('/users', userRoutes);
+apiRouter.use('/career', careerRoutes);
+
+// Support both /api/... and direct routes so Vercel rewrites work seamlessly
+app.use('/api', apiRouter);
+app.use(apiRouter);
 
 // Catch 404
 app.use('*', (req, res, next) => {
-  next(new ApiError(404, `Cannot ${req.method} ${req.originalUrl} - Route Not Found`));
+  next(new ApiError(404, `Cannot ${req.method} ${req.originalUrl || req.url} - Route Not Found`));
 });
 
 // Centralized error handler
 app.use(errorHandler);
 
 module.exports = app;
-

@@ -4,9 +4,17 @@ const fs = require('fs');
 const ApiError = require('../utils/ApiError');
 const env = require('../config/env');
 
-const uploadDir = path.join(__dirname, '../../uploads');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
+const uploadDir =
+  process.env.VERCEL || process.env.NODE_ENV === 'production'
+    ? path.join('/tmp', 'uploads')
+    : path.join(__dirname, '../../uploads');
+
+try {
+  if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+  }
+} catch (err) {
+  console.warn('Could not initialize upload directory:', err.message);
 }
 
 const storage = multer.diskStorage({
@@ -37,4 +45,3 @@ const upload = multer({
 });
 
 module.exports = upload;
-
