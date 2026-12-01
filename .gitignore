@@ -38,3 +38,6 @@ wheels/
 .vercel/
 
 
+
+.vercel
+.env*
