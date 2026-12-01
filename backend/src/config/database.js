@@ -1,12 +1,14 @@
 let PrismaClient;
-try {
-  ({ PrismaClient } = require('@prisma/client'));
-} catch (e) {
-  // Prisma not installed or client binary not generated
+if (process.env.DATABASE_URL) {
+  try {
+    ({ PrismaClient } = require('@prisma/client'));
+  } catch (e) {
+    // Prisma not installed or client binary not generated
+  }
 }
 
 let prisma = null;
-if (PrismaClient) {
+if (PrismaClient && process.env.DATABASE_URL) {
   try {
     prisma = new PrismaClient({ log: ['error'] });
   } catch (err) {

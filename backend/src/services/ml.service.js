@@ -10,6 +10,12 @@ const mlClient = axios.create({
   },
 });
 
+const shouldSkipLocalMlCall = () => {
+  if (!process.env.VERCEL) return false;
+  const url = env.mlService.url || '';
+  return !url || url.includes('localhost') || url.includes('127.0.0.1');
+};
+
 // Fallback Model Metrics
 const FALLBACK_MODELS = [
   {
@@ -467,122 +473,141 @@ class MLService {
    * Health-check the ML service
    */
   async checkHealth() {
-    try {
-      const response = await mlClient.get('/health');
-      return response.data;
-    } catch (error) {
-      return {
-        status: 'healthy (fallback mode)',
-        models_loaded: FALLBACK_MODELS.map((m) => m.name),
-        best_model: 'Random Forest Regressor',
-        mode: 'serverless-fallback',
-      };
+    if (!shouldSkipLocalMlCall()) {
+      try {
+        const response = await mlClient.get('/health');
+        return response.data;
+      } catch (error) {
+        // Fallback below
+      }
     }
+    return {
+      status: 'healthy (fallback mode)',
+      models_loaded: FALLBACK_MODELS.map((m) => m.name),
+      best_model: 'Random Forest Regressor',
+      mode: 'serverless-fallback',
+    };
   }
 
   /**
    * Retrieve all candidate models and metrics
    */
   async getModels() {
-    try {
-      const response = await mlClient.get('/models');
-      return response.data;
-    } catch (error) {
-      return {
-        success: true,
-        models: FALLBACK_MODELS,
-        best_model: 'Random Forest Regressor',
-      };
+    if (!shouldSkipLocalMlCall()) {
+      try {
+        const response = await mlClient.get('/models');
+        return response.data;
+      } catch (error) {
+        // Fallback below
+      }
     }
+    return {
+      success: true,
+      models: FALLBACK_MODELS,
+      best_model: 'Random Forest Regressor',
+    };
   }
 
   /**
    * Retrieve comprehensive model performance evaluations
    */
   async getModelPerformance() {
-    try {
-      const response = await mlClient.get('/model-performance');
-      return response.data;
-    } catch (error) {
-      return FALLBACK_PERFORMANCE;
+    if (!shouldSkipLocalMlCall()) {
+      try {
+        const response = await mlClient.get('/model-performance');
+        return response.data;
+      } catch (error) {
+        // Fallback below
+      }
     }
+    return FALLBACK_PERFORMANCE;
   }
 
   /**
    * Retrieve best model details
    */
   async getBestModel() {
-    try {
-      const response = await mlClient.get('/model-performance/best');
-      return response.data;
-    } catch (error) {
-      return {
-        success: true,
-        best_model: 'Random Forest Regressor',
-        metrics: FALLBACK_MODELS[0],
-      };
+    if (!shouldSkipLocalMlCall()) {
+      try {
+        const response = await mlClient.get('/model-performance/best');
+        return response.data;
+      } catch (error) {
+        // Fallback below
+      }
     }
+    return {
+      success: true,
+      best_model: 'Random Forest Regressor',
+      metrics: FALLBACK_MODELS[0],
+    };
   }
 
   /**
    * Submit job market demand prediction request
    */
   async predictDemand({ jobRole, location, industry, horizon, modelName }) {
-    try {
-      const payload = {
-        job_role: jobRole,
-        location: location || 'All',
-        industry: industry || 'Technology',
-        horizon_months: horizon || 6,
-        model_name: modelName || 'Random Forest Regressor',
-      };
+    if (!shouldSkipLocalMlCall()) {
+      try {
+        const payload = {
+          job_role: jobRole,
+          location: location || 'All',
+          industry: industry || 'Technology',
+          horizon_months: horizon || 6,
+          model_name: modelName || 'Random Forest Regressor',
+        };
 
-      const response = await mlClient.post('/predict', payload);
-      return response.data;
-    } catch (error) {
-      return calculateDemandPredictionFallback({
-        jobRole,
-        location,
-        industry,
-        horizon,
-        modelName,
-      });
+        const response = await mlClient.post('/predict', payload);
+        return response.data;
+      } catch (error) {
+        // Fallback below
+      }
     }
+    return calculateDemandPredictionFallback({
+      jobRole,
+      location,
+      industry,
+      horizon,
+      modelName,
+    });
   }
 
   /**
    * Retrieve calculated skill intelligence and growth rates
    */
   async getSkillTrends({ category, trend, search } = {}) {
-    try {
-      const response = await mlClient.get('/skill-trends', {
-        params: { category, trend, search },
-      });
-      return response.data;
-    } catch (error) {
-      let skills = [...FALLBACK_SKILLS];
-
-      if (category && category !== 'All') {
-        skills = skills.filter((s) => s.category.toLowerCase() === category.toLowerCase());
+    if (!shouldSkipLocalMlCall()) {
+      try {
+        const response = await mlClient.get('/skill-trends', {
+          params: { category, trend, search },
+        });
+        return response.data;
+      } catch (error) {
+        // Fallback below
       }
-      if (trend && trend !== 'All') {
-        skills = skills.filter((s) => s.trend_classification.toLowerCase() === trend.toLowerCase());
-      }
-      if (search) {
-        const query = search.toLowerCase().trim();
-        skills = skills.filter(
-          (s) => s.name.toLowerCase().includes(query) || s.category.toLowerCase().includes(query)
-        );
-      }
-
-      skills.sort((a, b) => b.frequency - a.frequency);
-
-      return {
-        success: true,
-        count: skills.length,
-        data: skills,
-      };
     }
+
+    let skills = [...FALLBACK_SKILLS];
+
+    if (category && category !== 'All') {
+      skills = skills.filter((s) => s.category.toLowerCase() === category.toLowerCase());
+    }
+    if (trend && trend !== 'All') {
+      skills = skills.filter((s) => s.trend_classification.toLowerCase() === trend.toLowerCase());
+    }
+    if (search) {
+      const query = search.toLowerCase().trim();
+      skills = skills.filter(
+        (s) => s.name.toLowerCase().includes(query) || s.category.toLowerCase().includes(query)
+      );
+    }
+
+    skills.sort((a, b) => b.frequency - a.frequency);
+
+    return {
+      success: true,
+      count: skills.length,
+      data: skills,
+    };
   }
 }
 

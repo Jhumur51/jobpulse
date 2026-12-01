@@ -22,6 +22,9 @@ const careerRoutes = require('./routes/career.routes');
 
 const app = express();
 
+// Trust proxy headers on Vercel / reverse proxies (required by express-rate-limit)
+app.set('trust proxy', 1);
+
 // Security HTTP headers
 app.use(helmet());
 
@@ -75,6 +78,7 @@ const healthHandler = (req, res) => {
   });
 };
 app.get('/health', healthHandler);
+app.get('/api', healthHandler);
 app.get('/api/health', healthHandler);
 
 // API Router
