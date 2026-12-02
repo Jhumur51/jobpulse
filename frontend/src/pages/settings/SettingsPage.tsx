@@ -19,7 +19,7 @@ import { Badge } from '../../components/common/Badge';
 import { PageHeader } from '../../components/common/PageHeader';
 
 export const SettingsPage: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, updateUser } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
   // Profile update form
@@ -41,7 +41,8 @@ export const SettingsPage: React.FC = () => {
     setSavingProfile(true);
 
     try {
-      await userService.updateProfile({ name, email });
+      const updated = await userService.updateProfile({ name, email });
+      updateUser(updated);
       setProfileMsg({ type: 'success', text: 'Profile updated successfully!' });
     } catch (err: any) {
       setProfileMsg({ type: 'error', text: err.message || 'Failed to update profile.' });

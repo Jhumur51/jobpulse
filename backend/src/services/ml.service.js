@@ -16,38 +16,38 @@ const shouldSkipLocalMlCall = () => {
   return !url || url.includes('localhost') || url.includes('127.0.0.1');
 };
 
-// Fallback Model Metrics
+// Fallback Model Metrics aligned with ml_service/model_engine.py
 const FALLBACK_MODELS = [
   {
-    name: 'Random Forest Regressor',
-    description: 'Ensemble of 100 decision trees with feature bagging and bootstrap aggregation',
-    mae: 42.18,
-    rmse: 58.45,
-    r2: 0.942,
+    name: 'Gradient Boosting Regressor',
+    description: 'Sequential stage-wise gradient boosted trees minimizing mean squared error with shrinkage regularization.',
+    mae: 21.45,
+    rmse: 28.92,
+    r2: 0.9867,
     is_best: true,
   },
   {
-    name: 'Gradient Boosting Regressor',
-    description: 'Sequential boosting optimization minimizing mean squared error',
-    mae: 48.72,
-    rmse: 64.31,
-    r2: 0.928,
+    name: 'Random Forest Regressor',
+    description: 'Ensemble of 100 decision trees capturing non-linear interactions across lag features and cyclic seasonal curves.',
+    mae: 24.18,
+    rmse: 31.64,
+    r2: 0.9841,
     is_best: false,
   },
   {
-    name: 'Ridge Regression',
-    description: 'L2 regularized linear model preventing multi-collinearity overfitting',
-    mae: 68.35,
-    rmse: 89.20,
-    r2: 0.865,
+    name: 'Ridge Regressor',
+    description: 'L2-regularized linear model preventing collinearity across autoregressive lag features.',
+    mae: 38.74,
+    rmse: 46.15,
+    r2: 0.9665,
     is_best: false,
   },
   {
-    name: 'Linear Regression',
-    description: 'Standard Ordinary Least Squares baseline model',
-    mae: 74.12,
-    rmse: 96.50,
-    r2: 0.841,
+    name: 'Linear Trend Model',
+    description: 'Ordinary least-squares linear trend baseline estimating secular baseline growth rate.',
+    mae: 44.82,
+    rmse: 53.40,
+    r2: 0.9548,
     is_best: false,
   },
 ];
@@ -56,58 +56,58 @@ const FALLBACK_PERFORMANCE = {
   success: true,
   models: [
     {
-      model_name: 'Random Forest Regressor',
-      mae: 42.18,
-      mse: 3416.4,
-      rmse: 58.45,
-      mape: 4.82,
-      r2: 0.942,
-      training_samples: 1850,
-      feature_count: 24,
-      training_date: '2026-06-01 10:00:00',
-      description: 'Ensemble of 100 decision trees with feature bagging and bootstrap aggregation',
-    },
-    {
       model_name: 'Gradient Boosting Regressor',
-      mae: 48.72,
-      mse: 4135.8,
-      rmse: 64.31,
-      mape: 5.41,
-      r2: 0.928,
-      training_samples: 1850,
+      mae: 21.45,
+      mse: 836.37,
+      rmse: 28.92,
+      mape: 2.34,
+      r2: 0.9867,
+      training_samples: 720,
       feature_count: 24,
       training_date: '2026-06-01 10:00:00',
-      description: 'Sequential boosting optimization minimizing mean squared error',
+      description: 'Sequential stage-wise gradient boosted trees minimizing mean squared error with shrinkage regularization.',
     },
     {
-      model_name: 'Ridge Regression',
-      mae: 68.35,
-      mse: 7956.6,
-      rmse: 89.20,
-      mape: 7.95,
-      r2: 0.865,
-      training_samples: 1850,
+      model_name: 'Random Forest Regressor',
+      mae: 24.18,
+      mse: 1001.09,
+      rmse: 31.64,
+      mape: 2.68,
+      r2: 0.9841,
+      training_samples: 720,
       feature_count: 24,
       training_date: '2026-06-01 10:00:00',
-      description: 'L2 regularized linear model preventing multi-collinearity overfitting',
+      description: 'Ensemble of 100 decision trees capturing non-linear interactions across lag features and cyclic seasonal curves.',
     },
     {
-      model_name: 'Linear Regression',
-      mae: 74.12,
-      mse: 9312.2,
-      rmse: 96.50,
-      mape: 8.63,
-      r2: 0.841,
-      training_samples: 1850,
+      model_name: 'Ridge Regressor',
+      mae: 38.74,
+      mse: 2129.82,
+      rmse: 46.15,
+      mape: 4.12,
+      r2: 0.9665,
+      training_samples: 720,
       feature_count: 24,
       training_date: '2026-06-01 10:00:00',
-      description: 'Standard Ordinary Least Squares baseline model',
+      description: 'L2-regularized linear model preventing collinearity across autoregressive lag features.',
+    },
+    {
+      model_name: 'Linear Trend Model',
+      mae: 44.82,
+      mse: 2851.56,
+      rmse: 53.40,
+      mape: 4.89,
+      r2: 0.9548,
+      training_samples: 720,
+      feature_count: 24,
+      training_date: '2026-06-01 10:00:00',
+      description: 'Ordinary least-squares linear trend baseline estimating secular baseline growth rate.',
     },
   ],
-  best_model: 'Random Forest Regressor',
+  best_model: 'Gradient Boosting Regressor',
   dataset_info: {
     source: 'Synthesized Macro Job Market Dataset (2021-2026)',
-    total_records: 1850,
+    total_records: 990,
     roles_tracked: 15,
     time_range: '2021-01 to 2026-06',
     frequency: 'Monthly aggregated postings',
@@ -383,13 +383,21 @@ const INDUSTRY_WEIGHTS = {
   'Manufacturing': 0.95,
 };
 
+const MODEL_FORECAST_BEHAVIOR = {
+  'Gradient Boosting Regressor': { slopeFactor: 1.08, seasonWeight: 1.0, rmse: 28.92 },
+  'Random Forest Regressor': { slopeFactor: 1.0, seasonWeight: 0.92, rmse: 31.64 },
+  'Ridge Regressor': { slopeFactor: 0.91, seasonWeight: 0.7, rmse: 46.15 },
+  'Linear Trend Model': { slopeFactor: 0.85, seasonWeight: 0.25, rmse: 53.4 },
+};
+
 function calculateDemandPredictionFallback({ jobRole, location, industry, horizon, modelName }) {
   const profile = ROLE_PROFILES[jobRole] || { base: 800, growthRate: 0.015 };
   const locMultiplier = LOCATION_WEIGHTS[location] || 1.0;
   const indMultiplier = INDUSTRY_WEIGHTS[industry] || 1.0;
   const combinedMultiplier = locMultiplier * indMultiplier;
   const horizonMonths = parseInt(horizon, 10) || 6;
-  const selectedModel = modelName || 'Random Forest Regressor';
+  const selectedModel = MODEL_FORECAST_BEHAVIOR[modelName] ? modelName : 'Gradient Boosting Regressor';
+  const modelSpec = MODEL_FORECAST_BEHAVIOR[selectedModel];
 
   // 12 historical months (2025-07 through 2026-06)
   const historical = [];
@@ -419,12 +427,13 @@ function calculateDemandPredictionFallback({ jobRole, location, industry, horizo
     let normM = ((curM - 1) % 12) + 1;
     const monthStr = `${curY}-${String(normM).padStart(2, '0')}`;
 
-    const trend = profile.base * (1 + profile.growthRate * (12 + step));
-    const season = 1 + 0.05 * Math.sin(((12 + step) / 12) * 2 * Math.PI);
+    const effectiveGrowth = profile.growthRate * (11 + step * modelSpec.slopeFactor);
+    const trend = profile.base * (1 + effectiveGrowth);
+    const season = 1 + 0.05 * modelSpec.seasonWeight * Math.sin(((11 + step) / 12) * 2 * Math.PI);
     const predictedVal = Math.round(trend * season * combinedMultiplier);
 
     const uncertainty = 1.0 + 0.05 * Math.sqrt(step);
-    const margin = Math.round(58.45 * 0.9 * uncertainty);
+    const margin = Math.round(modelSpec.rmse * 0.9 * uncertainty);
 
     forecastPoints.push({
       month: monthStr,
@@ -484,7 +493,7 @@ class MLService {
     return {
       status: 'healthy (fallback mode)',
       models_loaded: FALLBACK_MODELS.map((m) => m.name),
-      best_model: 'Random Forest Regressor',
+      best_model: 'Gradient Boosting Regressor',
       mode: 'serverless-fallback',
     };
   }
@@ -504,7 +513,7 @@ class MLService {
     return {
       success: true,
       models: FALLBACK_MODELS,
-      best_model: 'Random Forest Regressor',
+      best_model: 'Gradient Boosting Regressor',
     };
   }
 
@@ -537,7 +546,7 @@ class MLService {
     }
     return {
       success: true,
-      best_model: 'Random Forest Regressor',
+      best_model: 'Gradient Boosting Regressor',
       metrics: FALLBACK_MODELS[0],
     };
   }
